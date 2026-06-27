@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>サイコロ練習</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+  :root {
+    --bg:       #0a0b10;
+    --bg2:      #10121a;
+    --bg3:      #181c28;
+    --gold:     #c8a84b;
+    --gold2:    #e8cc88;
+    --gold-dim: #6b5820;
+    --text:     #ddd8cc;
+    --text2:    #9a9480;
+    --cyan:     #5bcfdf;
+    --red:      #e05555;
+    --green:    #55cc77;
+    --border:   #2a2e3e;
+    --spot:     #1e2235;
+    --spot-h:   #2a3050;
+    --marker-bg:#151828;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ───── SCREENS ───── */
+  .screen { display: none; width: 100%; height: 100vh; align-items: center; justify-content: center; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ───── TITLE ───── */
+  #title-screen { position: relative; overflow: hidden; }
+  .title-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, #1a1f35 0%, #0a0b10 70%);
+    pointer-events: none;
+  }
+  .title-ornament {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 4px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .title-ornament-b {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 4px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  }
+  .title-eyebrow {
+    font-size: 12px; letter-spacing: 0.35em; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 16px; opacity: 0.8;
+    position: relative;
+  }
+  .title-main {
+    font-family: 'Noto Serif JP', serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 900;
+    color: var(--gold2);
+    text-align: center;
+    letter-spacing: 0.1em;
+    line-height: 1.3;
+    position: relative;
+    text-shadow: 0 0 40px rgba(200, 168, 75, 0.3);
+  }
+  .title-sub {
+    font-size: 13px; color: var(--text2); margin-top: 10px;
+    letter-spacing: 0.15em; position: relative;
+  }
+  .title-divider {
+    width: 200px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    margin: 28px auto;
+    position: relative;
+  }
+  .title-divider::before, .title-divider::after {
+    content: '✦';
+    position: absolute; top: 50%; transform: translateY(-50%);
+    color: var(--gold-dim); font-size: 10px;
+  }
+  .title-divider::before { left: 40px; }
+  .title-divider::after  { right: 40px; }
+
+  .btn-start {
+    position: relative;
+    padding: 14px 48px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold2);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    transition: all 0.2s;
+    clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+    margin-top: 8px;
+  }
+  .btn-start:hover {
+    background: rgba(200,168,75,0.1);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(200,168,75,0.2);
+  }
+  .title-info {
+    position: relative;
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--text2);
+    text-align: center;
+    line-height: 2;
+  }
+
+  /* ───── COUNTDOWN ───── */
+  #countdown-screen { background: var(--bg); }
+  .countdown-num {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 120px;
+    font-weight: 900;
+    color: var(--gold2);
+    text-shadow: 0 0 60px rgba(200,168,75,0.4);
+    animation: countPulse 1s ease-in-out;
+  }
+  @keyframes countPulse {
+    0%   { transform: scale(1.4); opacity: 0; }
+    40%  { opacity: 1; }
+    80%  { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.9); opacity: 0; }
+  }
+  .countdown-label {
+    font-size: 14px; letter-spacing: 0.3em; color: var(--text2); margin-top: 12px;
+  }
+
+  /* ───── GAME SCREEN ───── */
+  #game-screen {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  /* question */
+  .q-bar {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; z-index: 10;
+  }
+  .q-num {
+    font-size: 11px; letter-spacing: 0.2em; color: var(--gold-dim);
+  }
+  .q-text {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 10px 24px;
+    border-radius: 4px;
+    display: flex; gap: 24px;
+    font-size: 15px;
+  }
+  .q-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .q-label { font-size: 10px; color: var(--text2); letter-spacing: 0.1em; }
+  .q-val { font-weight: 700; color: var(--gold2); font-size: 16px; }
+
+  /* feedback */
+  .feedback-bar {
+    height: 28px; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; letter-spacing: 0.15em;
+  }
+  .feedback-bar.correct { color: var(--green); }
+  .feedback-bar.wrong   { color: var(--red); }
+
+  /* ops hint */
+  .ops-hint {
+    position: absolute; top: 12px; right: 16px;
+    font-size: 11px; color: var(--text2);
+    text-align: right; line-height: 1.8;
+    background: var(--bg2); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 4px;
+    z-index: 20;
+  }
+  .ops-hint strong { color: var(--text); }
+
+  /* ───── FIELD ───── */
+  .field-wrap {
+    position: relative;
+    width: min(420px, calc(100vw - 40px));
+    height: min(420px, calc(100vw - 40px));
+    flex-shrink: 0;
+  }
+  #field-svg {
+    width: 100%; height: 100%;
+    overflow: visible;
+    cursor: default;
+  }
+  #field-svg.dragging { cursor: grabbing; }
+
+  /* marker labels */
+  .marker-text {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px;
+    font-weight: 700;
+    fill: var(--gold2);
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  /* spot buttons */
+  .spot-circle {
+    cursor: pointer;
+    transition: r 0.1s;
+  }
+  .spot-circle:hover { filter: brightness(1.4); }
+  .spot-label {
+    font-size: 9px;
+    fill: var(--text2);
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+
+  /* ───── RESULT ───── */
+  #result-screen { gap: 24px; }
+  .result-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px; letter-spacing: 0.3em; color: var(--gold); margin-bottom: 4px;
+  }
+  .result-score {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 72px; font-weight: 900;
+    color: var(--gold2);
+    text-shadow: 0 0 40px rgba(200,168,75,0.3);
+  }
+  .result-denom { font-size: 24px; color: var(--text2); }
+  .result-msg { font-size: 14px; color: var(--text2); letter-spacing: 0.1em; }
+  .btn-back {
+    padding: 11px 36px;
+    background: transparent;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+    font-size: 14px; letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+    margin-top: 8px;
+  }
+  .btn-back:hover { border-color: var(--gold); color: var(--gold2); background: rgba(200,168,75,0.08); }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════ TITLE ════════════════════════ -->
+<div class="screen active" id="title-screen">
+  <div class="title-bg"></div>
+  <div class="title-ornament"></div>
+  <div class="title-ornament-b"></div>
+  <div class="title-eyebrow">FF14 絶妖星乱舞 P3 ギミック練習</div>
+  <h1 class="title-main">サイコロ練習</h1>
+  <p class="title-sub">Ultima Buster — Dice Positioning Drill</p>
+  <div class="title-divider"></div>
+  <button class="btn-start" id="btn-start">はじめる</button>
+  <div class="title-info">
+    10問 ／ 全128パターンからランダム抽出<br>
+    右クリック＋ドラッグでフィールド回転可能
+  </div>
+</div>
+
+<!-- ════════════════════════ COUNTDOWN ════════════════════════ -->
+<div class="screen" id="countdown-screen">
+  <div class="countdown-num" id="countdown-num">3</div>
+  <div class="countdown-label">READY</div>
+</div>
+
+<!-- ════════════════════════ GAME ════════════════════════ -->
+<div class="screen" id="game-screen">
+  <div class="ops-hint">
+    <strong>操作方法</strong><br>
+    左クリック → 選択<br>
+    右クリック＋ドラッグ → 回転
+  </div>
+
+  <div class="q-bar">
+    <div class="q-num" id="q-num">1 / 10</div>
+    <div class="q-text">
+      <div class="q-item"><span class="q-label">基準マーカー</span><span class="q-val" id="q-dir"><svg id="q-dir-svg" width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg"><circle id="qd-circle" cx="14" cy="14" r="13" fill="#151828" stroke="#3a3e52" stroke-width="1.5"/><text id="qd-text" x="14" y="14" text-anchor="middle" dominant-baseline="central" font-family="'Noto Serif JP', serif" font-size="13" font-weight="700" fill="#ddd8cc">—</text></svg></span></div>
+      <div class="q-item"><span class="q-label">回転</span><span class="q-val" id="q-rot">—</span></div>
+      <div class="q-item"><span class="q-label">サイコロ</span><span class="q-val" id="q-dice">—</span></div>
+    </div>
+  </div>
+
+  <div style="font-size:12px;letter-spacing:.15em;color:#9a9480;text-align:center;">正解の散開位置を選べ</div>
+  <div class="feedback-bar" id="feedback"></div>
+
+  <div class="field-wrap">
+    <svg id="field-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+</div>
+
+<!-- ════════════════════════ RESULT ════════════════════════ -->
+<div class="screen" id="result-screen">
+  <div class="result-title">RESULT</div>
+  <div>
+    <span class="result-score" id="r-score">0</span>
+    <span class="result-denom"> / 10</span>
+  </div>
+  <div class="result-msg" id="r-msg"></div>
+  <div class="title-divider" style="margin:16px auto;"></div>
+  <button class="btn-back" id="btn-back">タイトルに戻る</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════
+const MARKERS = ['A','2','B','3','C','4','D','1'];
+const SPOTS   = ['A-2','2-B','B-3','3-C','C-4','4-D','D-1','1-A'];
+const MARKER_IDX = { A:0, '2':1, B:2, '3':3, C:4, '4':5, D:6, '1':7 };
+const TOTAL_Q = 10;
+
+// ══════════════════════════════════════════════════
+// FIELD GEOMETRY
+// ══════════════════════════════════════════════════
+const CX = 200, CY = 200;
+const R_OUTER = 178;
+const R_MARKER_ICON = 150;
+const R_SPOT = 170;
+const R_TICK = 160;
+
+function angleOf(i, base=0) { return base + (i / 8) * 2 * Math.PI - Math.PI / 2; }
+function ptAt(r, a) { return { x: CX + r * Math.cos(a), y: CY + r * Math.sin(a) }; }
+
+// ══════════════════════════════════════════════════
+// SVG BUILD
+// ══════════════════════════════════════════════════
+const svg = document.getElementById('field-svg');
+let fieldRotation = 0;
+let isDragging = false;
+let dragStartAngle = 0;
+let dragStartRot = 0;
+let fieldGroup;
+let labelGroup;
+
+// マーカーカラー (1/A=赤, 2/B=黄, 3/C=水色, 4/D=紫)
+const MARKER_COLORS = {
+  'A': { bg:'#3a1515', stroke:'#cc4444', text:'#ff8888' },
+  '1': { bg:'#3a1515', stroke:'#cc4444', text:'#ff8888' },
+  '2': { bg:'#3a3010', stroke:'#ccaa22', text:'#ffdd66' },
+  'B': { bg:'#3a3010', stroke:'#ccaa22', text:'#ffdd66' },
+  '3': { bg:'#0e2e35', stroke:'#2299bb', text:'#66ddee' },
+  'C': { bg:'#0e2e35', stroke:'#2299bb', text:'#66ddee' },
+  '4': { bg:'#251535', stroke:'#7744cc', text:'#bb88ff' },
+  'D': { bg:'#251535', stroke:'#7744cc', text:'#bb88ff' },
+};
+
+function buildField() {
+  svg.innerHTML = '';
+
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  defs.innerHTML = `<filter id="glow"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  svg.appendChild(defs);
+
+  svg.appendChild(mkEl('circle', { cx:CX, cy:CY, r:R_OUTER+6, fill:'#10121a', stroke:'#2a2e3e', 'stroke-width':'1.5' }));
+
+  // ── 回転グループ（図形のみ）
+  fieldGroup = mkEl('g', { id:'fieldGroup' });
+  svg.appendChild(fieldGroup);
+
+  for (let i = 0; i < 8; i++) {
+    const a = angleOf(i);
+    const p0 = ptAt(R_OUTER - 4, a), p1 = ptAt(R_OUTER - 14, a);
+    fieldGroup.appendChild(mkEl('line', { x1:p0.x, y1:p0.y, x2:p1.x, y2:p1.y, stroke:'#3a3e52', 'stroke-width':'1.5' }));
+  }
+  fieldGroup.appendChild(mkEl('circle', { cx:CX, cy:CY, r:R_OUTER, fill:'none', stroke:'#c8a84b', 'stroke-width':'1', opacity:'0.4' }));
+  fieldGroup.appendChild(mkEl('circle', { cx:CX, cy:CY, r:R_MARKER_ICON - 18, fill:'none', stroke:'#2a2e3e', 'stroke-width':'1' }));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
+    const p0 = ptAt(18, a), p1 = ptAt(R_OUTER - 2, a);
+    fieldGroup.appendChild(mkEl('line', { x1:p0.x, y1:p0.y, x2:p1.x, y2:p1.y, stroke:'#1e2235', 'stroke-width':'1' }));
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = ((i + 0.5) / 4) * Math.PI * 2 - Math.PI / 2;
+    const p0 = ptAt(18, a), p1 = ptAt(R_OUTER - 2, a);
+    fieldGroup.appendChild(mkEl('line', { x1:p0.x, y1:p0.y, x2:p1.x, y2:p1.y, stroke:'#181c28', 'stroke-width':'0.5' }));
+  }
+  fieldGroup.appendChild(mkEl('circle', { cx:CX, cy:CY, r:6, fill:'#c8a84b', opacity:'0.6' }));
+
+  // マーカー背景円（テキストなし）
+  for (let i = 0; i < 8; i++) {
+    const a = angleOf(i);
+    const p = ptAt(R_MARKER_ICON, a);
+    const mc = MARKER_COLORS[MARKERS[i]];
+    fieldGroup.appendChild(mkEl('circle', { cx:p.x, cy:p.y, r:16, fill:mc.bg, stroke:mc.stroke, 'stroke-width':'1.5' }));
+  }
+
+  // スポット円（テキストなし）
+  for (let i = 0; i < 8; i++) {
+    const a = angleOf(i + 0.5);
+    const p = ptAt(R_SPOT, a);
+    const g = mkEl('g', { class:'spot-group', 'data-idx': i });
+    g.style.cursor = 'pointer';
+    const circ = mkEl('circle', { cx:p.x, cy:p.y, r:13, fill:'#1e2235', stroke:'#3a4060', 'stroke-width':'1.5', class:'spot-circle' });
+    circ.setAttribute('data-idx', i);
+    g.appendChild(circ);
+    g.addEventListener('click', () => handleSpotClick(i));
+    fieldGroup.appendChild(g);
+  }
+
+  // ── テキスト固定レイヤー（回転しない）
+  labelGroup = mkEl('g', { id:'labelGroup' });
+  svg.appendChild(labelGroup);
+
+  for (let i = 0; i < 8; i++) {
+    const mc = MARKER_COLORS[MARKERS[i]];
+    const t = mkEl('text', { class:'marker-text', fill:mc.text, 'data-marker-idx':i });
+    t.textContent = MARKERS[i];
+    labelGroup.appendChild(t);
+  }
+
+  applyFieldRotation();
+}
+
+function mkEl(tag, attrs={}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function applyFieldRotation() {
+  if (!fieldGroup) return;
+  fieldGroup.setAttribute('transform', `rotate(${fieldRotation}, ${CX}, ${CY})`);
+
+  // マーカーテキストを回転後座標に配置（テキスト自体は回転しない）
+  const rad = fieldRotation * Math.PI / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  labelGroup.querySelectorAll('[data-marker-idx]').forEach(el => {
+    const i = parseInt(el.getAttribute('data-marker-idx'));
+    const a = angleOf(i);
+    const dx = ptAt(R_MARKER_ICON, a).x - CX;
+    const dy = ptAt(R_MARKER_ICON, a).y - CY;
+    el.setAttribute('x', CX + dx * cos - dy * sin);
+    el.setAttribute('y', CY + dx * sin + dy * cos);
+  });
+}
+
+function setSpotState(idx, state) {
+  const g = fieldGroup.querySelector(`.spot-group[data-idx="${idx}"]`);
+  if (!g) return;
+  const circ = g.querySelector('circle');
+  if (state === 'correct') {
+    circ.setAttribute('fill', '#1a4a2a');
+    circ.setAttribute('stroke', '#55cc77');
+    circ.setAttribute('stroke-width', '2');
+  } else if (state === 'answer') {
+    circ.setAttribute('fill', '#1a3a20');
+    circ.setAttribute('stroke', '#55cc77');
+    circ.setAttribute('stroke-width', '2.5');
+    circ.setAttribute('filter', 'url(#glow)');
+  } else if (state === 'wrong') {
+    circ.setAttribute('fill', '#3a1a1a');
+    circ.setAttribute('stroke', '#e05555');
+    circ.setAttribute('stroke-width', '2');
+  } else {
+    circ.setAttribute('fill', '#1e2235');
+    circ.setAttribute('stroke', '#3a4060');
+    circ.setAttribute('stroke-width', '1.5');
+    circ.removeAttribute('filter');
+  }
+}
+
+function resetAllSpots() {
+  for (let i = 0; i < 8; i++) setSpotState(i, 'default');
+}
+
+// ══════════════════════════════════════════════════
+// DRAG ROTATION
+// ══════════════════════════════════════════════════
+function svgAngle(e) {
+  const rect = svg.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) / rect.width  * 400 - CX;
+  const my = (e.clientY - rect.top)  / rect.height * 400 - CY;
+  return Math.atan2(my, mx) * 180 / Math.PI;
+}
+
+svg.addEventListener('contextmenu', e => e.preventDefault());
+svg.addEventListener('mousedown', e => {
+  if (e.button !== 2) return;
+  isDragging = true;
+  dragStartAngle = svgAngle(e);
+  dragStartRot = fieldRotation;
+  svg.classList.add('dragging');
+});
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const delta = svgAngle(e) - dragStartAngle;
+  fieldRotation = dragStartRot + delta;
+  applyFieldRotation();
+});
+window.addEventListener('mouseup', e => {
+  if (e.button !== 2 && isDragging) return;
+  isDragging = false;
+  svg.classList.remove('dragging');
+});
+
+// ══════════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════════
+let questions = [];
+let qIndex = 0;
+let score = 0;
+let answered = false;
+
+function genQuestions() {
+  const all = [];
+  for (let d = 1; d <= 8; d++)
+    for (let m = 0; m < 8; m++)
+      for (let r = 0; r < 2; r++)
+        all.push({ dice: d, markerIdx: m, rot: r }); // 128 total
+  // shuffle
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all.slice(0, TOTAL_Q);
+}
+
+function correctSpot(q) {
+  const mi = q.markerIdx;
+  if (q.rot === 0) { // 時計回り
+    return (mi + q.dice - 1) % 8;
+  } else { // 反時計回り: 起点から反時計方向へdice個目
+    return ((mi - q.dice) + 800) % 8;
+  }
+}
+
+// ══════════════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startCountdown() {
+  showScreen('countdown-screen');
+  let n = 3;
+  const numEl = document.getElementById('countdown-num');
+  numEl.textContent = n;
+  // restart animation
+  numEl.style.animation = 'none';
+  void numEl.offsetWidth;
+  numEl.style.animation = '';
+
+  const tick = () => {
+    n--;
+    if (n <= 0) { startGame(); return; }
+    numEl.textContent = n;
+    numEl.style.animation = 'none';
+    void numEl.offsetWidth;
+    numEl.style.animation = 'countPulse 1s ease-in-out';
+  };
+  setTimeout(tick, 1000);
+  setTimeout(tick, 2000);
+  setTimeout(() => startGame(), 3000);
+}
+
+function startGame() {
+  questions = genQuestions();
+  qIndex = 0;
+  score = 0;
+  buildField();
+  showScreen('game-screen');
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  resetAllSpots();
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback-bar';
+
+  const q = questions[qIndex];
+  document.getElementById('q-num').textContent = `${qIndex + 1} / ${TOTAL_Q}`;
+  document.getElementById('q-dice').textContent = q.dice;
+  // マーカーアイコンをフィールドと同じ色で更新
+  const mc = MARKER_COLORS[MARKERS[q.markerIdx]];
+  document.getElementById('qd-circle').setAttribute('fill', mc.bg);
+  document.getElementById('qd-circle').setAttribute('stroke', mc.stroke);
+  
+  document.getElementById('qd-text').textContent = MARKERS[q.markerIdx];
+  document.getElementById('q-rot').textContent = q.rot === 0 ? '時計回り' : '反時計回り';
+}
+
+function handleSpotClick(idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[qIndex];
+  const ans = correctSpot(q);
+  const fb = document.getElementById('feedback');
+
+  if (idx === ans) {
+    score++;
+    setSpotState(idx, 'correct');
+    fb.textContent = '✦ 正解 ✦';
+    fb.className = 'feedback-bar correct';
+  } else {
+    setSpotState(idx, 'wrong');
+    setSpotState(ans, 'answer');
+    fb.textContent = `✕ 不正解 — 正解：${SPOTS[ans]}`;
+    fb.className = 'feedback-bar wrong';
+  }
+
+  setTimeout(() => {
+    qIndex++;
+    if (qIndex >= TOTAL_Q) showResult();
+    else showQuestion();
+  }, 1000);
+}
+
+function showResult() {
+  document.getElementById('r-score').textContent = score;
+  const msgs = ['まだ修行が必要だ…','基礎は理解できている','もう少し精進せよ','かなりの手練れだ','完璧。ギミックを制した！'];
+  const i = Math.min(Math.floor(score / 2), msgs.length - 1);
+  document.getElementById('r-msg').textContent = msgs[i];
+  showScreen('result-screen');
+}
+
+// ══════════════════════════════════════════════════
+// BUTTON WIRING
+// ══════════════════════════════════════════════════
+document.getElementById('btn-start').addEventListener('click', startCountdown);
+document.getElementById('btn-back').addEventListener('click', () => showScreen('title-screen'));
+</script>
+</body>
+</html>
